@@ -44,7 +44,7 @@ guest balloon device or discard host pages. Platform hypervisor, GPU, audio,
 network, full snapshot-state, guest boot, and production FFI integrations remain
 unimplemented and are not advertised as supported.
 
-Rust unit tests are colocated with the implemented foundation modules. GitHub
+Rust unit tests are colocated with the implemented foundation modules. The CI formatting workflow applies rustfmt before the test gate is rerun. GitHub
 Actions runs formatting, the implemented foundation crate tests, and static
 workspace checks. A green result for those jobs does not establish acceptance
 of the full fastsys specification or its performance targets.
