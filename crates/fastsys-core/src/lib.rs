@@ -33,17 +33,17 @@ pub enum LifecycleEvent {
 
 /// Lifecycle coordinator for one VM.
 #[derive(Debug)]
-pub struct LifecycleCoordinator { state: VmState, transition_count: u64 }
+pub struct LifecycleCoordinator {\n    state: VmState,\n    transition_count: u64,\n}
 
 impl LifecycleCoordinator {
     /// Creates a coordinator for a newly created VM.
-    pub const fn new() -> Self { Self { state: VmState::Created, transition_count: 0 } }
+    pub const fn new() -> Self {\n        Self {\n            state: VmState::Created,\n            transition_count: 0,\n        }\n    }
     /// Creates a coordinator whose snapshot is awaiting validation.
-    pub const fn restoring() -> Self { Self { state: VmState::Restoring, transition_count: 0 } }
+    pub const fn restoring() -> Self {\n        Self {\n            state: VmState::Restoring,\n            transition_count: 0,\n        }\n    }
     /// Returns current state.
-    pub const fn state(&self) -> VmState { self.state }
+    pub const fn state(&self) -> VmState {\n        self.state\n    }
     /// Returns successful transition count.
-    pub const fn transition_count(&self) -> u64 { self.transition_count }
+    pub const fn transition_count(&self) -> u64 {\n        self.transition_count\n    }
 
     /// Applies a legal event or returns a typed error without mutating state.
     pub fn apply(&mut self, event: LifecycleEvent) -> Result<VmState, FastsysError> {
@@ -69,7 +69,7 @@ impl LifecycleCoordinator {
         Ok(next)
     }
 }
-impl Default for LifecycleCoordinator { fn default() -> Self { Self::new() } }
+impl Default for LifecycleCoordinator {\n    fn default() -> Self {\n        Self::new()\n    }\n}
 
 #[cfg(test)]
 mod tests {
@@ -146,7 +146,7 @@ mod tests {
     #[test]
     fn illegal_transition_does_not_mutate_state() {
         let mut vm = LifecycleCoordinator::new();
-        assert_eq!(vm.apply(LifecycleEvent::ResumeRequested), Err(FastsysError::InvalidState));
+        assert_eq!(\n            vm.apply(LifecycleEvent::ResumeRequested),\n            Err(FastsysError::InvalidState)\n        );
         assert_eq!(vm.state(), VmState::Created);
     }
 }
