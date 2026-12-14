@@ -1,0 +1,24 @@
+[package]
+name = "fastsys-core"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+[lints]
+workspace = true
+[dependencies]
+fastsys-types = { path = "../fastsys-types", version = "=0.1.0" }
+fastsys-protocol = { path = "../fastsys-protocol", version = "=0.1.0" }
+fastsys-hal = { path = "../fastsys-hal", version = "=0.1.0" }
+fastsys-memory = { path = "../fastsys-memory", version = "=0.1.0" }
+fastsys-storage = { path = "../fastsys-storage", version = "=0.1.0" }
+fastsys-net = { path = "../fastsys-net", version = "=0.1.0" }
+fastsys-virtio = { path = "../fastsys-virtio", version = "=0.1.0" }
+fastsys-gpu = { path = "../fastsys-gpu", version = "=0.1.0" }
+fastsys-snapshot = { path = "../fastsys-snapshot", version = "=0.1.0" }
+fastsys-pager = { path = "../fastsys-pager", version = "=0.1.0" }
+fastsys-resource = { path = "../fastsys-resource", version = "=0.1.0" }
+fastsys-media = { path = "../fastsys-media", version = "=0.1.0" }
+thiserror.workspace = true
