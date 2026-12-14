@@ -101,10 +101,13 @@ impl CowOverlay {
             let in_start = (src_start - offset) as usize;
             let in_end = (src_end - offset) as usize;
             let within_start = (src_start - block_start) as usize;
-            let block = self.blocks.entry(block_index).or_insert_with(|| OverlayBlock {
-                bytes: vec![0u8; self.block_size].into_boxed_slice(),
-                valid: vec![false; self.block_size].into_boxed_slice(),
-            });
+            let block = self
+                .blocks
+                .entry(block_index)
+                .or_insert_with(|| OverlayBlock {
+                    bytes: vec![0u8; self.block_size].into_boxed_slice(),
+                    valid: vec![false; self.block_size].into_boxed_slice(),
+                });
             let within_end = within_start + (in_end - in_start);
             block.bytes[within_start..within_end].copy_from_slice(&input[in_start..in_end]);
             block.valid[within_start..within_end].fill(true);
@@ -140,7 +143,10 @@ impl CowOverlay {
                     if block.valid[within + index] {
                         output[cursor + index] = block.bytes[within + index];
                     } else {
-                        base.read(absolute + index as u64, &mut output[cursor + index..cursor + index + 1])?;
+                        base.read(
+                            absolute + index as u64,
+                            &mut output[cursor + index..cursor + index + 1],
+                        )?;
                     }
                 }
             } else {
