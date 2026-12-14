@@ -1,0 +1,16 @@
+[package]
+name = "fastsys-backend-avf"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+[lints]
+workspace = true
+[dependencies]
+fastsys-hal = { path = "../fastsys-hal", version = "=0.1.0" }
+fastsys-types = { path = "../fastsys-types", version = "=0.1.0" }
+thiserror.workspace = true
+[target.'cfg(target_os = "android")'.dependencies]
+libc.workspace = true
