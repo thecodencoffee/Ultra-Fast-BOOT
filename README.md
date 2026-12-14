@@ -26,3 +26,25 @@ Cold boot, snapshot restore, and warm restore figures in the documentation are t
 ## License
 
 MIT. See [`LICENSE`](LICENSE).
+
+## Implemented foundation and verification status
+
+The current codebase includes shared guest-address and lifecycle types, an SPSC
+ring buffer, checked page-aligned guest RAM, a sparse copy-on-write image
+overlay, snapshot-header integrity checks, a lifecycle coordinator, validated
+VirtIO descriptor-chain traversal, per-page demand-restore state coordination,
+and a bounded balloon-target policy.
+
+These are foundation components, not a complete virtual-machine runtime. The
+VirtIO parser currently rejects indirect descriptors rather than dereferencing
+untrusted guest tables. The pager module coordinates page states but does not
+yet register Linux userfaultfd handlers or Windows placeholder mappings. The
+resource module calculates balloon targets but does not yet communicate with a
+guest balloon device or discard host pages. Platform hypervisor, GPU, audio,
+network, full snapshot-state, guest boot, and production FFI integrations remain
+unimplemented and are not advertised as supported.
+
+Rust unit tests are colocated with the implemented foundation modules. GitHub
+Actions runs formatting, the implemented foundation crate tests, and static
+workspace checks. A green result for those jobs does not establish acceptance
+of the full fastsys specification or its performance targets.
