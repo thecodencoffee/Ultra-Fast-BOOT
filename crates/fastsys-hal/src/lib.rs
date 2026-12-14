@@ -1,8 +1,8 @@
 //! Hypervisor hardware abstraction interfaces.
 //!
 //! Core code uses these traits and does not call platform APIs directly.
-use std::ptr::NonNull;
 use fastsys_types::{Architecture, BackendCapabilities, FastsysError, GuestRange};
+use std::ptr::NonNull;
 
 /// Direction of a guest MMIO operation.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -17,9 +17,19 @@ pub enum MmioDirection {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum VcpuExit {
     /// Memory-mapped I/O transaction.
-    Mmio { address: u64, length: u8, direction: MmioDirection, value: u64 },
+    Mmio {
+        address: u64,
+        length: u8,
+        direction: MmioDirection,
+        value: u64,
+    },
     /// Port I/O transaction.
-    PortIo { port: u16, length: u8, direction: MmioDirection, value: u32 },
+    PortIo {
+        port: u16,
+        length: u8,
+        direction: MmioDirection,
+        value: u32,
+    },
     /// Guest halted.
     Halt,
     /// Guest requested shutdown.
@@ -102,8 +112,14 @@ pub trait VirtualCpu: Send {
 
 /// Validates generic VM configuration before a backend-specific call.
 pub fn validate_vm_config(config: VmConfig) -> Result<(), FastsysError> {
-    if config.vcpu_count == 0 { return Err(FastsysError::InvalidArgument("vCPU count must be non-zero")); }
-    if config.memory_limit_bytes == 0 { return Err(FastsysError::InvalidArgument("guest memory limit must be non-zero")); }
+    if config.vcpu_count == 0 {
+        return Err(FastsysError::InvalidArgument("vCPU count must be non-zero"));
+    }
+    if config.memory_limit_bytes == 0 {
+        return Err(FastsysError::InvalidArgument(
+            "guest memory limit must be non-zero",
+        ));
+    }
     match config.architecture {
         Architecture::X86_64 | Architecture::Aarch64 => Ok(()),
     }
@@ -115,9 +131,25 @@ mod tests {
 
     #[test]
     fn rejects_zero_vcpu_and_memory_limits() {
-        let good = VmConfig { architecture: Architecture::X86_64, vcpu_count: 1, memory_limit_bytes: 4096 };
+        let good = VmConfig {
+            architecture: Architecture::X86_64,
+            vcpu_count: 1,
+            memory_limit_bytes: 4096,
+        };
         assert!(validate_vm_config(good).is_ok());
-        assert!(validate_vm_config(VmConfig { vcpu_count: 0, ..good }).is_err());
-        assert!(validate_vm_config(VmConfig { memory_limit_bytes: 0, ..good }).is_err());
+        assert!(
+            validate_vm_config(VmConfig {
+                vcpu_count: 0,
+                ..good
+            })
+            .is_err()
+        );
+        assert!(
+            validate_vm_config(VmConfig {
+                memory_limit_bytes: 0,
+                ..good
+            })
+            .is_err()
+        );
     }
 }
