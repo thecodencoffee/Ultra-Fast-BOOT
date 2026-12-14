@@ -1,0 +1,11 @@
+/target/
+**/*.rs.bk
+*.profraw
+*.profdata
+criterion/
+proptest-regressions/
+*.snap.tmp
+*.snapshot.tmp
+*.core
+.DS_Store
+Thumbs.db
