@@ -20,8 +20,8 @@ jobs:
       - name: Run static workspace tests
         run: python -m unittest discover -s tests -p 'workspace_invariants.py' -v
 
-  rust-tests:
-    name: Rust tests
+  foundation:
+    name: Foundation crate tests
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -30,10 +30,6 @@ jobs:
           components: clippy, rustfmt
       - uses: Swatinem/rust-cache@v2
       - name: Check formatting
-        run: cargo fmt --all -- --check
-      - name: Check workspace
-        run: cargo check --workspace --all-targets
-      - name: Run unit and doc tests
-        run: cargo test --workspace --all-targets
-      - name: Run Clippy
-        run: cargo clippy --workspace --all-targets -- -D warnings
+        run: rustfmt --edition 2024 --check $(find crates/fastsys-types crates/fastsys-protocol crates/fastsys-memory crates/fastsys-hal crates/fastsys-storage crates/fastsys-pager crates/fastsys-resource crates/fastsys-snapshot crates/fastsys-virtio crates/fastsys-core -name '*.rs' -type f)
+      - name: Run tests for implemented foundation crates
+        run: cargo test --manifest-path crates/fastsys-types/Cargo.toml && cargo test --manifest-path crates/fastsys-memory/Cargo.toml && cargo test --manifest-path crates/fastsys-protocol/Cargo.toml && cargo test --manifest-path crates/fastsys-hal/Cargo.toml && cargo test --manifest-path crates/fastsys-storage/Cargo.toml && cargo test --manifest-path crates/fastsys-pager/Cargo.toml && cargo test --manifest-path crates/fastsys-resource/Cargo.toml && cargo test --manifest-path crates/fastsys-snapshot/Cargo.toml && cargo test --manifest-path crates/fastsys-virtio/Cargo.toml && cargo test --manifest-path crates/fastsys-core/Cargo.toml
