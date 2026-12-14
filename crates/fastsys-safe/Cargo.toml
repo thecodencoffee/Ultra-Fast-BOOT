@@ -1,0 +1,14 @@
+[package]
+name = "fastsys-safe"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+[lints]
+workspace = true
+[dependencies]
+fastsys-types = { path = "../fastsys-types", version = "=0.1.0" }
+fastsys-core = { path = "../fastsys-core", version = "=0.1.0" }
+thiserror.workspace = true
