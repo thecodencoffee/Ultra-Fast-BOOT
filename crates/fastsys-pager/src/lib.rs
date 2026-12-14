@@ -12,8 +12,8 @@
 //! cover duplicate claims, legal transitions, retry after failure, and invalid
 //! completion. Worker-level stress tests remain required for concurrent faults.
 
-use std::collections::BTreeMap;
 use fastsys_types::FastsysError;
+use std::collections::BTreeMap;
 
 /// State of one snapshot-backed guest page.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -34,7 +34,9 @@ pub struct PageStateMap {
 
 impl PageStateMap {
     /// Creates an empty page-state map.
-    pub fn new() -> Self { Self::default() }
+    pub fn new() -> Self {
+        Self::default()
+    }
 
     /// Registers a page as missing; duplicate registration is rejected.
     pub fn register_missing(&mut self, page: u64) -> Result<(), FastsysError> {
@@ -47,31 +49,49 @@ impl PageStateMap {
 
     /// Claims a missing page; false means another loader owns or finished it.
     pub fn begin_load(&mut self, page: u64) -> Result<bool, FastsysError> {
-        let state = self.pages.get_mut(&page).ok_or(FastsysError::AddressUnmapped)?;
+        let state = self
+            .pages
+            .get_mut(&page)
+            .ok_or(FastsysError::AddressUnmapped)?;
         match state {
-            PageState::Missing => { *state = PageState::Loading; Ok(true) }
+            PageState::Missing => {
+                *state = PageState::Loading;
+                Ok(true)
+            }
             PageState::Loading | PageState::Present => Ok(false),
         }
     }
 
     /// Marks a claimed page present after installing its contents.
     pub fn complete_load(&mut self, page: u64) -> Result<(), FastsysError> {
-        let state = self.pages.get_mut(&page).ok_or(FastsysError::AddressUnmapped)?;
-        if *state != PageState::Loading { return Err(FastsysError::InvalidState); }
+        let state = self
+            .pages
+            .get_mut(&page)
+            .ok_or(FastsysError::AddressUnmapped)?;
+        if *state != PageState::Loading {
+            return Err(FastsysError::InvalidState);
+        }
         *state = PageState::Present;
         Ok(())
     }
 
     /// Returns a failed load to Missing so a later fault can retry.
     pub fn fail_load(&mut self, page: u64) -> Result<(), FastsysError> {
-        let state = self.pages.get_mut(&page).ok_or(FastsysError::AddressUnmapped)?;
-        if *state != PageState::Loading { return Err(FastsysError::InvalidState); }
+        let state = self
+            .pages
+            .get_mut(&page)
+            .ok_or(FastsysError::AddressUnmapped)?;
+        if *state != PageState::Loading {
+            return Err(FastsysError::InvalidState);
+        }
         *state = PageState::Missing;
         Ok(())
     }
 
     /// Returns the current state of a registered page.
-    pub fn state(&self, page: u64) -> Option<PageState> { self.pages.get(&page).copied() }
+    pub fn state(&self, page: u64) -> Option<PageState> {
+        self.pages.get(&page).copied()
+    }
 }
 
 #[cfg(test)]

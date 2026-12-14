@@ -18,11 +18,16 @@ pub fn probe() -> Result<BackendCapabilities, FastsysError> {
                 reason: "device_missing_or_permission_denied",
             })?;
         drop(device);
-        Err(FastsysError::Unsupported("KVM VM creation backend is not implemented"))
+        Err(FastsysError::Unsupported(
+            "KVM VM creation backend is not implemented",
+        ))
     }
     #[cfg(not(any(target_os = "linux", target_os = "android")))]
     {
-        Err(FastsysError::BackendUnavailable { backend: "kvm", reason: "wrong_host_os" })
+        Err(FastsysError::BackendUnavailable {
+            backend: "kvm",
+            reason: "wrong_host_os",
+        })
     }
 }
 

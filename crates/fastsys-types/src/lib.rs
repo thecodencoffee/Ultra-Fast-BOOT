@@ -79,19 +79,32 @@ impl GuestAddress {
     }
     /// Adds an offset without wrapping.
     pub fn checked_add(self, offset: u64) -> Result<Self, FastsysError> {
-        self.0.checked_add(offset).map(Self).ok_or(FastsysError::AddressOverflow)
+        self.0
+            .checked_add(offset)
+            .map(Self)
+            .ok_or(FastsysError::AddressOverflow)
     }
 }
 
 /// Non-empty half-open guest physical range [start, end).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub struct GuestRange { start: GuestAddress, end_exclusive: GuestAddress }
+pub struct GuestRange {
+    start: GuestAddress,
+    end_exclusive: GuestAddress,
+}
 
 impl GuestRange {
     /// Creates a non-empty range and checks overflow.
     pub fn new(start: GuestAddress, length: u64) -> Result<Self, FastsysError> {
-        if length == 0 { return Err(FastsysError::InvalidArgument("guest range length must be non-zero")); }
-        Ok(Self { start, end_exclusive: start.checked_add(length)? })
+        if length == 0 {
+            return Err(FastsysError::InvalidArgument(
+                "guest range length must be non-zero",
+            ));
+        }
+        Ok(Self {
+            start,
+            end_exclusive: start.checked_add(length)?,
+        })
     }
     /// Returns the first address.
     pub const fn start(self) -> GuestAddress {

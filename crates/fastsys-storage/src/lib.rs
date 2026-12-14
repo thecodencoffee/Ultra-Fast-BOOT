@@ -1,7 +1,7 @@
 //! Immutable guest base image metadata and sparse copy-on-write overlay.
-use std::collections::BTreeMap;
 use blake3::Hasher;
 use fastsys_types::FastsysError;
+use std::collections::BTreeMap;
 
 /// A verified immutable guest image descriptor.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -14,7 +14,9 @@ impl BaseImage {
     /// Constructs an image and calculates its BLAKE3 content digest.
     pub fn from_bytes(bytes: Vec<u8>) -> Result<Self, FastsysError> {
         if bytes.is_empty() {
-            return Err(FastsysError::InvalidArgument("base image must not be empty"));
+            return Err(FastsysError::InvalidArgument(
+                "base image must not be empty",
+            ));
         }
         let digest = *blake3::hash(&bytes).as_bytes();
         Ok(Self { digest, bytes })
@@ -38,8 +40,13 @@ impl BaseImage {
     /// Reads an image range with checked arithmetic.
     pub fn read(&self, offset: u64, output: &mut [u8]) -> Result<(), FastsysError> {
         let start = usize::try_from(offset).map_err(|_| FastsysError::AddressOverflow)?;
-        let end = start.checked_add(output.len()).ok_or(FastsysError::AddressOverflow)?;
-        let source = self.bytes.get(start..end).ok_or(FastsysError::AddressUnmapped)?;
+        let end = start
+            .checked_add(output.len())
+            .ok_or(FastsysError::AddressOverflow)?;
+        let source = self
+            .bytes
+            .get(start..end)
+            .ok_or(FastsysError::AddressUnmapped)?;
         output.copy_from_slice(source);
         Ok(())
     }
@@ -56,12 +63,20 @@ impl CowOverlay {
     /// Creates an empty overlay for a base image.
     pub fn new(base_size: u64, block_size: usize) -> Result<Self, FastsysError> {
         if base_size == 0 {
-            return Err(FastsysError::InvalidArgument("base image size must be non-zero"));
+            return Err(FastsysError::InvalidArgument(
+                "base image size must be non-zero",
+            ));
         }
         if block_size < 512 || !block_size.is_power_of_two() {
-            return Err(FastsysError::InvalidArgument("overlay block size must be a power of two >= 512"));
+            return Err(FastsysError::InvalidArgument(
+                "overlay block size must be a power of two >= 512",
+            ));
         }
-        Ok(Self { block_size, logical_size: base_size, blocks: BTreeMap::new() })
+        Ok(Self {
+            block_size,
+            logical_size: base_size,
+            blocks: BTreeMap::new(),
+        })
     }
 
     /// Writes bytes into the overlay, preserving untouched base blocks.
@@ -69,7 +84,9 @@ impl CowOverlay {
         if input.is_empty() {
             return Ok(());
         }
-        let end = offset.checked_add(input.len() as u64).ok_or(FastsysError::AddressOverflow)?;
+        let end = offset
+            .checked_add(input.len() as u64)
+            .ok_or(FastsysError::AddressOverflow)?;
         let first = offset / self.block_size as u64;
         let last = (end - 1) / self.block_size as u64;
         for block_index in first..=last {
@@ -79,7 +96,9 @@ impl CowOverlay {
             let in_start = (src_start - offset) as usize;
             let in_end = (src_end - offset) as usize;
             let within_start = (src_start - block_start) as usize;
-            let block = self.blocks.entry(block_index)
+            let block = self
+                .blocks
+                .entry(block_index)
                 .or_insert_with(|| vec![0u8; self.block_size].into_boxed_slice());
             block[within_start..within_start + (in_end - in_start)]
                 .copy_from_slice(&input[in_start..in_end]);
@@ -89,11 +108,18 @@ impl CowOverlay {
     }
 
     /// Reads bytes from overlay blocks or the immutable base image.
-    pub fn read(&self, base: &BaseImage, offset: u64, output: &mut [u8]) -> Result<(), FastsysError> {
+    pub fn read(
+        &self,
+        base: &BaseImage,
+        offset: u64,
+        output: &mut [u8],
+    ) -> Result<(), FastsysError> {
         if output.is_empty() {
             return Ok(());
         }
-        let end = offset.checked_add(output.len() as u64).ok_or(FastsysError::AddressOverflow)?;
+        let end = offset
+            .checked_add(output.len() as u64)
+            .ok_or(FastsysError::AddressOverflow)?;
         if end > self.logical_size {
             return Err(FastsysError::AddressUnmapped);
         }
@@ -146,8 +172,16 @@ mod tests {
     fn rejects_reads_past_logical_end_and_overflow() {
         let base = BaseImage::from_bytes(vec![1; 1024]).unwrap();
         let overlay = CowOverlay::new(1024, 512).unwrap();
-        assert_eq!(overlay.read(&base, 1020, &mut [0; 8]), Err(FastsysError::AddressUnmapped));
-        assert_eq!(CowOverlay::new(1024, 512).unwrap().write(u64::MAX - 1, &[1; 8]), Err(FastsysError::AddressOverflow));
+        assert_eq!(
+            overlay.read(&base, 1020, &mut [0; 8]),
+            Err(FastsysError::AddressUnmapped)
+        );
+        assert_eq!(
+            CowOverlay::new(1024, 512)
+                .unwrap()
+                .write(u64::MAX - 1, &[1; 8]),
+            Err(FastsysError::AddressOverflow)
+        );
     }
 
     #[test]

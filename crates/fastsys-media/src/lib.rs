@@ -19,7 +19,9 @@ pub struct InputEvent {
 /// Validates an input event before it enters the fixed-capacity delivery queue.
 pub fn validate_input_event(event: InputEvent) -> Result<(), FastsysError> {
     if event.code == 0 {
-        return Err(FastsysError::InvalidArgument("input event code must be non-zero"));
+        return Err(FastsysError::InvalidArgument(
+            "input event code must be non-zero",
+        ));
     }
     Ok(())
 }
@@ -30,7 +32,21 @@ mod tests {
 
     #[test]
     fn validates_input_event_code() {
-        assert!(validate_input_event(InputEvent { code: 1, value: 0, timestamp_ns: 9 }).is_ok());
-        assert!(validate_input_event(InputEvent { code: 0, value: 0, timestamp_ns: 9 }).is_err());
+        assert!(
+            validate_input_event(InputEvent {
+                code: 1,
+                value: 0,
+                timestamp_ns: 9
+            })
+            .is_ok()
+        );
+        assert!(
+            validate_input_event(InputEvent {
+                code: 0,
+                value: 0,
+                timestamp_ns: 9
+            })
+            .is_err()
+        );
     }
 }

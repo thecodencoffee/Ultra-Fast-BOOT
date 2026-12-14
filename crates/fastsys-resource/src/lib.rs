@@ -44,14 +44,23 @@ pub struct BalloonPolicy {
 
 impl Default for BalloonPolicy {
     fn default() -> Self {
-        Self { hysteresis_percent: 5, max_step_bytes: 64 * 1024 * 1024 }
+        Self {
+            hysteresis_percent: 5,
+            max_step_bytes: 64 * 1024 * 1024,
+        }
     }
 }
 
 /// Computes the next balloon target using hysteresis and a rate limit.
-pub fn next_balloon_target(current_target_bytes: u64, sample: PressureSample, policy: BalloonPolicy) -> u64 {
+pub fn next_balloon_target(
+    current_target_bytes: u64,
+    sample: PressureSample,
+    policy: BalloonPolicy,
+) -> u64 {
     let limit = sample.guest_memory_bytes;
-    if limit == 0 || policy.max_step_bytes == 0 { return current_target_bytes.min(limit); }
+    if limit == 0 || policy.max_step_bytes == 0 {
+        return current_target_bytes.min(limit);
+    }
     let current = current_target_bytes.min(limit);
     let deadband = limit.saturating_mul(u64::from(policy.hysteresis_percent.min(100))) / 100;
     let reclaimable = sample.guest_reclaimable_bytes.min(limit);
@@ -60,9 +69,14 @@ pub fn next_balloon_target(current_target_bytes: u64, sample: PressureSample, po
         HostPressure::Moderate => reclaimable / 2,
         HostPressure::High => reclaimable,
     };
-    if desired.abs_diff(current) <= deadband { return current; }
+    if desired.abs_diff(current) <= deadband {
+        return current;
+    }
     if desired > current {
-        current.saturating_add(policy.max_step_bytes).min(desired).min(limit)
+        current
+            .saturating_add(policy.max_step_bytes)
+            .min(desired)
+            .min(limit)
     } else {
         current.saturating_sub(policy.max_step_bytes).max(desired)
     }
@@ -73,20 +87,41 @@ mod tests {
     use super::*;
     #[test]
     fn target_is_bounded_and_rate_limited() {
-        let sample = PressureSample { guest_memory_bytes: 1024, guest_reclaimable_bytes: 900, host_pressure: HostPressure::High };
-        let policy = BalloonPolicy { hysteresis_percent: 0, max_step_bytes: 128 };
+        let sample = PressureSample {
+            guest_memory_bytes: 1024,
+            guest_reclaimable_bytes: 900,
+            host_pressure: HostPressure::High,
+        };
+        let policy = BalloonPolicy {
+            hysteresis_percent: 0,
+            max_step_bytes: 128,
+        };
         assert_eq!(next_balloon_target(0, sample, policy), 128);
     }
     #[test]
     fn deadband_suppresses_small_changes() {
-        let sample = PressureSample { guest_memory_bytes: 1000, guest_reclaimable_bytes: 40, host_pressure: HostPressure::High };
-        let policy = BalloonPolicy { hysteresis_percent: 5, max_step_bytes: 100 };
+        let sample = PressureSample {
+            guest_memory_bytes: 1000,
+            guest_reclaimable_bytes: 40,
+            host_pressure: HostPressure::High,
+        };
+        let policy = BalloonPolicy {
+            hysteresis_percent: 5,
+            max_step_bytes: 100,
+        };
         assert_eq!(next_balloon_target(20, sample, policy), 20);
     }
     #[test]
     fn low_pressure_deflates_gradually() {
-        let sample = PressureSample { guest_memory_bytes: 4096, guest_reclaimable_bytes: 0, host_pressure: HostPressure::Low };
-        let policy = BalloonPolicy { hysteresis_percent: 0, max_step_bytes: 256 };
+        let sample = PressureSample {
+            guest_memory_bytes: 4096,
+            guest_reclaimable_bytes: 0,
+            host_pressure: HostPressure::Low,
+        };
+        let policy = BalloonPolicy {
+            hysteresis_percent: 0,
+            max_step_bytes: 256,
+        };
         assert_eq!(next_balloon_target(1024, sample, policy), 768);
     }
 }

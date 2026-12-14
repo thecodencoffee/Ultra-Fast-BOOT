@@ -7,7 +7,9 @@ use fastsys_types::FastsysError;
 
 /// Reports that no safe engine constructor is available yet.
 pub fn ensure_runtime_available() -> Result<(), FastsysError> {
-    Err(FastsysError::Unsupported("safe VM runtime is not yet available"))
+    Err(FastsysError::Unsupported(
+        "safe VM runtime is not yet available",
+    ))
 }
 
 #[cfg(test)]

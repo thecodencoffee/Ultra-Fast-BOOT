@@ -1,24 +1,35 @@
 //! Page-aligned owned guest RAM with checked address translation.
-use std::alloc::{alloc_zeroed, dealloc, Layout};
+use fastsys_types::{FastsysError, GuestAddress, GuestRange};
+use std::alloc::{Layout, alloc_zeroed, dealloc};
 use std::collections::BTreeMap;
 use std::mem::align_of;
 use std::ptr::{self, NonNull};
-use fastsys_types::{FastsysError, GuestAddress, GuestRange};
 
 /// One uniquely owned page-aligned guest RAM region.
-pub struct AlignedRegion { range: GuestRange, page_size: usize, layout: Layout, ptr: NonNull<u8> }
+pub struct AlignedRegion {
+    range: GuestRange,
+    page_size: usize,
+    layout: Layout,
+    ptr: NonNull<u8>,
+}
 
 impl AlignedRegion {
     /// Allocates zeroed backing for a non-empty page-aligned guest range.
     pub fn new(base: GuestAddress, length: usize, page_size: usize) -> Result<Self, FastsysError> {
         if length == 0 || length > isize::MAX as usize {
-            return Err(FastsysError::InvalidArgument("invalid guest RAM allocation length"));
+            return Err(FastsysError::InvalidArgument(
+                "invalid guest RAM allocation length",
+            ));
         }
         if !page_size.is_power_of_two() || page_size < align_of::<usize>() {
-            return Err(FastsysError::InvalidArgument("page size must be a supported power of two"));
+            return Err(FastsysError::InvalidArgument(
+                "page size must be a supported power of two",
+            ));
         }
         if base.get() % page_size as u64 != 0 || length % page_size != 0 {
-            return Err(FastsysError::InvalidArgument("guest RAM base and length must be page aligned"));
+            return Err(FastsysError::InvalidArgument(
+                "guest RAM base and length must be page aligned",
+            ));
         }
         let range = GuestRange::new(base, length as u64)?;
         let layout = Layout::from_size_align(length, page_size)
@@ -28,7 +39,12 @@ impl AlignedRegion {
         // and Drop deallocates it with the same layout; no pointer escapes this module.
         let raw = unsafe { alloc_zeroed(layout) };
         let ptr = NonNull::new(raw).ok_or(FastsysError::AllocationFailed)?;
-        Ok(Self { range, page_size, layout, ptr })
+        Ok(Self {
+            range,
+            page_size,
+            layout,
+            ptr,
+        })
     }
 
     /// Returns the guest physical range.
@@ -75,7 +91,11 @@ impl AlignedRegion {
         // output is caller-owned and cannot alias the private allocation because no pointer
         // escapes. The allocation was zeroed and all subsequent writes are range checked.
         unsafe {
-            ptr::copy_nonoverlapping(self.ptr.as_ptr().add(offset), output.as_mut_ptr(), output.len());
+            ptr::copy_nonoverlapping(
+                self.ptr.as_ptr().add(offset),
+                output.as_mut_ptr(),
+                output.len(),
+            );
         }
         Ok(())
     }
@@ -106,14 +126,25 @@ impl Drop for AlignedRegion {
 }
 
 /// Owns disjoint guest RAM regions.
-pub struct GuestMemory { regions: BTreeMap<u64, AlignedRegion> }
+pub struct GuestMemory {
+    regions: BTreeMap<u64, AlignedRegion>,
+}
 
 impl GuestMemory {
     /// Creates an empty guest memory map.
-    pub fn new() -> Self { Self { regions: BTreeMap::new() } }
+    pub fn new() -> Self {
+        Self {
+            regions: BTreeMap::new(),
+        }
+    }
 
     /// Allocates and registers a page-aligned region, rejecting overlaps.
-    pub fn register_region(&mut self, base: GuestAddress, length: usize, page_size: usize) -> Result<(), FastsysError> {
+    pub fn register_region(
+        &mut self,
+        base: GuestAddress,
+        length: usize,
+        page_size: usize,
+    ) -> Result<(), FastsysError> {
         let region = AlignedRegion::new(base, length, page_size)?;
         let range = region.guest_range();
         if let Some((_, previous)) = self.regions.range(..=base.get()).next_back() {
@@ -145,13 +176,18 @@ impl GuestMemory {
 
     /// Reads one guest RAM range; crossing region boundaries is rejected.
     pub fn read(&self, address: GuestAddress, output: &mut [u8]) -> Result<(), FastsysError> {
-        if output.is_empty() { return Ok(()); }
-        self.find_region(address, output.len())?.read(address, output)
+        if output.is_empty() {
+            return Ok(());
+        }
+        self.find_region(address, output.len())?
+            .read(address, output)
     }
 
     /// Writes one guest RAM range; crossing region boundaries is rejected.
     pub fn write(&mut self, address: GuestAddress, input: &[u8]) -> Result<(), FastsysError> {
-        if input.is_empty() { return Ok(()); }
+        if input.is_empty() {
+            return Ok(());
+        }
         let key = self.find_region_key(address, input.len())?;
         self.regions
             .get_mut(&key)
@@ -159,14 +195,22 @@ impl GuestMemory {
             .write(address, input)
     }
 
-    fn find_region(&self, address: GuestAddress, len: usize) -> Result<&AlignedRegion, FastsysError> {
+    fn find_region(
+        &self,
+        address: GuestAddress,
+        len: usize,
+    ) -> Result<&AlignedRegion, FastsysError> {
         let key = self.find_region_key(address, len)?;
         self.regions.get(&key).ok_or(FastsysError::AddressUnmapped)
     }
 
     fn find_region_key(&self, address: GuestAddress, len: usize) -> Result<u64, FastsysError> {
         let requested = GuestRange::new(address, len as u64)?;
-        let (&base, region) = self.regions.range(..=address.get()).next_back().ok_or(FastsysError::AddressUnmapped)?;
+        let (&base, region) = self
+            .regions
+            .range(..=address.get())
+            .next_back()
+            .ok_or(FastsysError::AddressUnmapped)?;
         if region.guest_range().contains_range(requested) {
             Ok(base)
         } else {
@@ -192,9 +236,7 @@ mod tests {
             .register_region(GuestAddress::new(0x20_0000), 0x4000, 0x1000)
             .unwrap();
         let source = [0x5au8; 16];
-        memory
-            .write(GuestAddress::new(0x20_1000), &source)
-            .unwrap();
+        memory.write(GuestAddress::new(0x20_1000), &source).unwrap();
         let mut destination = [0u8; 16];
         memory
             .read(GuestAddress::new(0x20_1000), &mut destination)

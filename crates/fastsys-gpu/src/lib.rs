@@ -17,16 +17,25 @@ pub enum PresentationPath {
 }
 
 /// Validates a guest-provided texture extent before resource allocation.
-pub fn validate_texture_extent(width: u32, height: u32, bytes_per_pixel: u8, limit: u64) -> Result<u64, FastsysError> {
+pub fn validate_texture_extent(
+    width: u32,
+    height: u32,
+    bytes_per_pixel: u8,
+    limit: u64,
+) -> Result<u64, FastsysError> {
     if width == 0 || height == 0 || bytes_per_pixel == 0 {
-        return Err(FastsysError::InvalidArgument("texture dimensions and pixel size must be non-zero"));
+        return Err(FastsysError::InvalidArgument(
+            "texture dimensions and pixel size must be non-zero",
+        ));
     }
     let bytes = u64::from(width)
         .checked_mul(u64::from(height))
         .and_then(|pixels| pixels.checked_mul(u64::from(bytes_per_pixel)))
         .ok_or(FastsysError::AddressOverflow)?;
     if bytes > limit {
-        return Err(FastsysError::InvalidArgument("texture exceeds configured GPU memory limit"));
+        return Err(FastsysError::InvalidArgument(
+            "texture exceeds configured GPU memory limit",
+        ));
     }
     Ok(bytes)
 }
@@ -37,7 +46,10 @@ mod tests {
 
     #[test]
     fn computes_texture_size_with_checked_arithmetic() {
-        assert_eq!(validate_texture_extent(1920, 1080, 4, 16_000_000), Ok(8_294_400));
+        assert_eq!(
+            validate_texture_extent(1920, 1080, 4, 16_000_000),
+            Ok(8_294_400)
+        );
     }
 
     #[test]

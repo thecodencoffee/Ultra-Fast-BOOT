@@ -51,7 +51,9 @@ impl SnapshotHeader {
         devices: Vec<DeviceIdentity>,
     ) -> Result<Self, FastsysError> {
         if ram_size == 0 {
-            return Err(FastsysError::InvalidArgument("snapshot RAM size must be non-zero"));
+            return Err(FastsysError::InvalidArgument(
+                "snapshot RAM size must be non-zero",
+            ));
         }
         let mut header = Self {
             magic: SNAPSHOT_MAGIC,
@@ -78,19 +80,29 @@ impl SnapshotHeader {
             return Err(FastsysError::SnapshotIncompatible("invalid snapshot magic"));
         }
         if self.version != SNAPSHOT_VERSION {
-            return Err(FastsysError::SnapshotIncompatible("unsupported snapshot version"));
+            return Err(FastsysError::SnapshotIncompatible(
+                "unsupported snapshot version",
+            ));
         }
         if self.calculate_checksum() != self.checksum {
-            return Err(FastsysError::SnapshotIncompatible("snapshot header checksum mismatch"));
+            return Err(FastsysError::SnapshotIncompatible(
+                "snapshot header checksum mismatch",
+            ));
         }
         if self.architecture != architecture {
-            return Err(FastsysError::SnapshotIncompatible("guest architecture differs"));
+            return Err(FastsysError::SnapshotIncompatible(
+                "guest architecture differs",
+            ));
         }
         if self.required_cpu_features.0 & !available_cpu_features.0 != 0 {
-            return Err(FastsysError::SnapshotIncompatible("host lacks required CPU features"));
+            return Err(FastsysError::SnapshotIncompatible(
+                "host lacks required CPU features",
+            ));
         }
         if self.devices != devices {
-            return Err(FastsysError::SnapshotIncompatible("device inventory differs"));
+            return Err(FastsysError::SnapshotIncompatible(
+                "device inventory differs",
+            ));
         }
         Ok(())
     }
@@ -122,32 +134,75 @@ mod tests {
             CpuFeatureSet(0b101),
             [7; 32],
             64 * 1024 * 1024,
-            vec![DeviceIdentity { device_type: 2, version: 1 }],
-        ).unwrap()
+            vec![DeviceIdentity {
+                device_type: 2,
+                version: 1,
+            }],
+        )
+        .unwrap()
     }
 
     #[test]
     fn validates_compatible_host_and_devices() {
         let h = header();
-        assert!(h.validate_compatibility(
-            Architecture::X86_64,
-            CpuFeatureSet(0b111),
-            &[DeviceIdentity { device_type: 2, version: 1 }]
-        ).is_ok());
+        assert!(
+            h.validate_compatibility(
+                Architecture::X86_64,
+                CpuFeatureSet(0b111),
+                &[DeviceIdentity {
+                    device_type: 2,
+                    version: 1
+                }]
+            )
+            .is_ok()
+        );
     }
 
     #[test]
     fn rejects_missing_cpu_features_wrong_arch_and_device_drift() {
         let h = header();
-        assert!(h.validate_compatibility(Architecture::X86_64, CpuFeatureSet(0b001), &[DeviceIdentity { device_type: 2, version: 1 }]).is_err());
-        assert!(h.validate_compatibility(Architecture::Aarch64, CpuFeatureSet(0b111), &[DeviceIdentity { device_type: 2, version: 1 }]).is_err());
-        assert!(h.validate_compatibility(Architecture::X86_64, CpuFeatureSet(0b111), &[]).is_err());
+        assert!(
+            h.validate_compatibility(
+                Architecture::X86_64,
+                CpuFeatureSet(0b001),
+                &[DeviceIdentity {
+                    device_type: 2,
+                    version: 1
+                }]
+            )
+            .is_err()
+        );
+        assert!(
+            h.validate_compatibility(
+                Architecture::Aarch64,
+                CpuFeatureSet(0b111),
+                &[DeviceIdentity {
+                    device_type: 2,
+                    version: 1
+                }]
+            )
+            .is_err()
+        );
+        assert!(
+            h.validate_compatibility(Architecture::X86_64, CpuFeatureSet(0b111), &[])
+                .is_err()
+        );
     }
 
     #[test]
     fn detects_header_tampering() {
         let mut h = header();
         h.ram_size += 4096;
-        assert!(h.validate_compatibility(Architecture::X86_64, CpuFeatureSet(0b111), &[DeviceIdentity { device_type: 2, version: 1 }]).is_err());
+        assert!(
+            h.validate_compatibility(
+                Architecture::X86_64,
+                CpuFeatureSet(0b111),
+                &[DeviceIdentity {
+                    device_type: 2,
+                    version: 1
+                }]
+            )
+            .is_err()
+        );
     }
 }
