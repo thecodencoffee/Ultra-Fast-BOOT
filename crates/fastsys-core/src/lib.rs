@@ -2,6 +2,7 @@
 //!
 //! Only the coordinator thread owns and mutates this value. Worker threads
 //! send events and acknowledge barriers; they do not mutate lifecycle state.
+
 use fastsys_types::{FastsysError, VmState};
 
 /// Event that may advance the VM lifecycle.
@@ -33,22 +34,43 @@ pub enum LifecycleEvent {
 
 /// Lifecycle coordinator for one VM.
 #[derive(Debug)]
-pub struct LifecycleCoordinator {\n    state: VmState,\n    transition_count: u64,\n}
+pub struct LifecycleCoordinator {
+    state: VmState,
+    transition_count: u64,
+}
 
 impl LifecycleCoordinator {
     /// Creates a coordinator for a newly created VM.
-    pub const fn new() -> Self {\n        Self {\n            state: VmState::Created,\n            transition_count: 0,\n        }\n    }
+    pub const fn new() -> Self {
+        Self {
+            state: VmState::Created,
+            transition_count: 0,
+        }
+    }
+
     /// Creates a coordinator whose snapshot is awaiting validation.
-    pub const fn restoring() -> Self {\n        Self {\n            state: VmState::Restoring,\n            transition_count: 0,\n        }\n    }
+    pub const fn restoring() -> Self {
+        Self {
+            state: VmState::Restoring,
+            transition_count: 0,
+        }
+    }
+
     /// Returns current state.
-    pub const fn state(&self) -> VmState {\n        self.state\n    }
+    pub const fn state(&self) -> VmState {
+        self.state
+    }
+
     /// Returns successful transition count.
-    pub const fn transition_count(&self) -> u64 {\n        self.transition_count\n    }
+    pub const fn transition_count(&self) -> u64 {
+        self.transition_count
+    }
 
     /// Applies a legal event or returns a typed error without mutating state.
     pub fn apply(&mut self, event: LifecycleEvent) -> Result<VmState, FastsysError> {
         use LifecycleEvent as E;
         use VmState as S;
+
         let next = match (self.state, event) {
             (S::Created, E::ConfigurationValidated) => S::Configured,
             (S::Configured, E::StartRequested) => S::Booting,
@@ -64,12 +86,18 @@ impl LifecycleCoordinator {
             (S::Running, E::SnapshotRequested) => return Err(FastsysError::QuiesceRequired),
             _ => return Err(FastsysError::InvalidState),
         };
+
         self.state = next;
         self.transition_count = self.transition_count.saturating_add(1);
         Ok(next)
     }
 }
-impl Default for LifecycleCoordinator {\n    fn default() -> Self {\n        Self::new()\n    }\n}
+
+impl Default for LifecycleCoordinator {
+    fn default() -> Self {
+        Self::new()
+    }
+}
 
 #[cfg(test)]
 mod tests {
@@ -146,7 +174,10 @@ mod tests {
     #[test]
     fn illegal_transition_does_not_mutate_state() {
         let mut vm = LifecycleCoordinator::new();
-        assert_eq!(\n            vm.apply(LifecycleEvent::ResumeRequested),\n            Err(FastsysError::InvalidState)\n        );
+        assert_eq!(
+            vm.apply(LifecycleEvent::ResumeRequested),
+            Err(FastsysError::InvalidState)
+        );
         assert_eq!(vm.state(), VmState::Created);
     }
 }
