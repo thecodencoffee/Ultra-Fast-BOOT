@@ -1,0 +1,17 @@
+[package]
+name = "fastsys-ffi"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+[lints]
+workspace = true
+[lib]
+crate-type = ["cdylib", "staticlib", "rlib"]
+[dependencies]
+fastsys-core = { path = "../fastsys-core", version = "=0.1.0" }
+fastsys-safe = { path = "../fastsys-safe", version = "=0.1.0" }
+thiserror.workspace = true
+cbindgen.workspace = true
