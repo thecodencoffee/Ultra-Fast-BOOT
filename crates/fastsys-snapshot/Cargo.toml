@@ -1,0 +1,23 @@
+[package]
+name = "fastsys-snapshot"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+[lints]
+workspace = true
+[dependencies]
+fastsys-types = { path = "../fastsys-types", version = "=0.1.0" }
+fastsys-memory = { path = "../fastsys-memory", version = "=0.1.0" }
+fastsys-storage = { path = "../fastsys-storage", version = "=0.1.0" }
+fastsys-virtio = { path = "../fastsys-virtio", version = "=0.1.0" }
+fastsys-gpu = { path = "../fastsys-gpu", version = "=0.1.0" }
+thiserror.workspace = true
+zerocopy.workspace = true
+blake3.workspace = true
+lz4_flex.workspace = true
+ed25519-dalek.workspace = true
+[dev-dependencies]
+proptest.workspace = true
