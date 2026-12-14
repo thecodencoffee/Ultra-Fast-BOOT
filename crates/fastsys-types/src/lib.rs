@@ -70,9 +70,9 @@ pub struct GuestAddress(u64);
 
 impl GuestAddress {
     /// Constructs a guest address.
-    pub const fn new(value: u64) -> Self { Self(value) }
+    pub const fn new(value: u64) -> Self {\n        Self(value)\n    }
     /// Returns the numeric address.
-    pub const fn get(self) -> u64 { self.0 }
+    pub const fn get(self) -> u64 {\n        self.0\n    }
     /// Adds an offset without wrapping.
     pub fn checked_add(self, offset: u64) -> Result<Self, FastsysError> {
         self.0.checked_add(offset).map(Self).ok_or(FastsysError::AddressOverflow)
@@ -90,17 +90,17 @@ impl GuestRange {
         Ok(Self { start, end_exclusive: start.checked_add(length)? })
     }
     /// Returns the first address.
-    pub const fn start(self) -> GuestAddress { self.start }
+    pub const fn start(self) -> GuestAddress {\n        self.start\n    }
     /// Returns the exclusive end.
-    pub const fn end_exclusive(self) -> GuestAddress { self.end_exclusive }
+    pub const fn end_exclusive(self) -> GuestAddress {\n        self.end_exclusive\n    }
     /// Returns byte length.
-    pub const fn len(self) -> u64 { self.end_exclusive.0 - self.start.0 }
+    pub const fn len(self) -> u64 {\n        self.end_exclusive.0 - self.start.0\n    }
     /// Tests address membership.
-    pub const fn contains(self, address: GuestAddress) -> bool { address.0 >= self.start.0 && address.0 < self.end_exclusive.0 }
+    pub const fn contains(self, address: GuestAddress) -> bool {\n        address.0 >= self.start.0 && address.0 < self.end_exclusive.0\n    }
     /// Tests full range containment.
-    pub const fn contains_range(self, other: Self) -> bool { other.start.0 >= self.start.0 && other.end_exclusive.0 <= self.end_exclusive.0 }
+    pub const fn contains_range(self, other: Self) -> bool {\n        other.start.0 >= self.start.0 && other.end_exclusive.0 <= self.end_exclusive.0\n    }
     /// Tests overlap of two half-open ranges.
-    pub const fn overlaps(self, other: Self) -> bool { self.start.0 < other.end_exclusive.0 && other.start.0 < self.end_exclusive.0 }
+    pub const fn overlaps(self, other: Self) -> bool {\n        self.start.0 < other.end_exclusive.0 && other.start.0 < self.end_exclusive.0\n    }
 }
 
 /// Lifecycle states of a VM.
