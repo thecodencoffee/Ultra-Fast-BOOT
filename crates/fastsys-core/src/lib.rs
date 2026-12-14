@@ -78,15 +78,15 @@ mod tests {
     #[test]
     fn cold_boot_pause_snapshot_resume_shutdown() {
         let mut vm = LifecycleCoordinator::new();
-        assert_eq!(vm.apply(LifecycleEvent::ConfigurationValidated), Ok(VmState::Configured));
-        assert_eq!(vm.apply(LifecycleEvent::StartRequested), Ok(VmState::Booting));
+        assert_eq!(\n            vm.apply(LifecycleEvent::ConfigurationValidated),\n            Ok(VmState::Configured)\n        );
+        assert_eq!(\n            vm.apply(LifecycleEvent::StartRequested),\n            Ok(VmState::Booting)\n        );
         assert_eq!(vm.apply(LifecycleEvent::GuestEntered), Ok(VmState::Running));
-        assert_eq!(vm.apply(LifecycleEvent::PauseBarrierReached), Ok(VmState::Paused));
-        assert_eq!(vm.apply(LifecycleEvent::SnapshotRequested), Ok(VmState::Snapshotting));
-        assert_eq!(vm.apply(LifecycleEvent::SnapshotCommitted), Ok(VmState::Paused));
-        assert_eq!(vm.apply(LifecycleEvent::ResumeRequested), Ok(VmState::Running));
-        assert_eq!(vm.apply(LifecycleEvent::ShutdownRequested), Ok(VmState::Stopping));
-        assert_eq!(vm.apply(LifecycleEvent::TeardownCompleted), Ok(VmState::Stopped));
+        assert_eq!(\n            vm.apply(LifecycleEvent::PauseBarrierReached),\n            Ok(VmState::Paused)\n        );
+        assert_eq!(\n            vm.apply(LifecycleEvent::SnapshotRequested),\n            Ok(VmState::Snapshotting)\n        );
+        assert_eq!(\n            vm.apply(LifecycleEvent::SnapshotCommitted),\n            Ok(VmState::Paused)\n        );
+        assert_eq!(\n            vm.apply(LifecycleEvent::ResumeRequested),\n            Ok(VmState::Running)\n        );
+        assert_eq!(\n            vm.apply(LifecycleEvent::ShutdownRequested),\n            Ok(VmState::Stopping)\n        );
+        assert_eq!(\n            vm.apply(LifecycleEvent::TeardownCompleted),\n            Ok(VmState::Stopped)\n        );
     }
 
     #[test]
@@ -95,16 +95,16 @@ mod tests {
         vm.apply(LifecycleEvent::ConfigurationValidated).unwrap();
         vm.apply(LifecycleEvent::StartRequested).unwrap();
         vm.apply(LifecycleEvent::GuestEntered).unwrap();
-        assert_eq!(vm.apply(LifecycleEvent::SnapshotRequested), Err(FastsysError::QuiesceRequired));
+        assert_eq!(\n            vm.apply(LifecycleEvent::SnapshotRequested),\n            Err(FastsysError::QuiesceRequired)\n        );
         assert_eq!(vm.state(), VmState::Running);
     }
 
     #[test]
     fn restore_requires_validation_before_resume() {
         let mut vm = LifecycleCoordinator::restoring();
-        assert_eq!(vm.apply(LifecycleEvent::ResumeRequested), Err(FastsysError::InvalidState));
-        assert_eq!(vm.apply(LifecycleEvent::RestoreValidated), Ok(VmState::Paused));
-        assert_eq!(vm.apply(LifecycleEvent::ResumeRequested), Ok(VmState::Running));
+        assert_eq!(\n            vm.apply(LifecycleEvent::ResumeRequested),\n            Err(FastsysError::InvalidState)\n        );
+        assert_eq!(\n            vm.apply(LifecycleEvent::RestoreValidated),\n            Ok(VmState::Paused)\n        );
+        assert_eq!(\n            vm.apply(LifecycleEvent::ResumeRequested),\n            Ok(VmState::Running)\n        );
     }
 
     #[test]
