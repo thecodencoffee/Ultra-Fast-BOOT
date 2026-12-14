@@ -1,0 +1,16 @@
+[package]
+name = "fastsys-media"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+[lints]
+workspace = true
+[dependencies]
+fastsys-types = { path = "../fastsys-types", version = "=0.1.0" }
+fastsys-protocol = { path = "../fastsys-protocol", version = "=0.1.0" }
+thiserror.workspace = true
+[target.'cfg(target_os = "windows")'.dependencies]
+windows-sys.workspace = true
