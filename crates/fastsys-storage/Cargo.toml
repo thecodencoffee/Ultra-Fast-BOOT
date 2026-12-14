@@ -1,0 +1,16 @@
+[package]
+name = "fastsys-storage"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+[lints]
+workspace = true
+[dependencies]
+fastsys-types = { path = "../fastsys-types", version = "=0.1.0" }
+fastsys-memory = { path = "../fastsys-memory", version = "=0.1.0" }
+thiserror.workspace = true
+blake3.workspace = true
+memmap2.workspace = true
