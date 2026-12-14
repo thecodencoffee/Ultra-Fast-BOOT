@@ -31,7 +31,7 @@ class WorkspaceInvariantTests(unittest.TestCase):
     def test_ci_workflow_runs_cargo_test(self):
         workflow = (ROOT / ".github/workflows/ci.yml").read_text()
         self.assertIn("cargo test --manifest-path crates/fastsys-types/Cargo.toml", workflow)
-        self.assertIn("cargo fmt --all -- --check", workflow)
+        self.assertIn("rustfmt --edition 2024 --check", workflow)
         self.assertIn("cargo clippy --workspace --all-targets", workflow)
 
 
