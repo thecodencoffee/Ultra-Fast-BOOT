@@ -1,5 +1,4 @@
 //! Immutable guest base image metadata and sparse copy-on-write overlay.
-use blake3::Hasher;
 use fastsys_types::FastsysError;
 use std::collections::BTreeMap;
 
@@ -52,11 +51,17 @@ impl BaseImage {
     }
 }
 
-/// Sparse writable overlay. Unwritten blocks read through to the immutable base.
+/// One sparse overlay block with per-byte validity tracking.
+struct OverlayBlock {
+    bytes: Box<[u8]>,
+    valid: Box<[bool]>,
+}
+
+/// Sparse writable overlay. Unwritten bytes read through to the immutable base.
 pub struct CowOverlay {
     block_size: usize,
     logical_size: u64,
-    blocks: BTreeMap<u64, Box<[u8]>>,
+    blocks: BTreeMap<u64, OverlayBlock>,
 }
 
 impl CowOverlay {
@@ -96,12 +101,13 @@ impl CowOverlay {
             let in_start = (src_start - offset) as usize;
             let in_end = (src_end - offset) as usize;
             let within_start = (src_start - block_start) as usize;
-            let block = self
-                .blocks
-                .entry(block_index)
-                .or_insert_with(|| vec![0u8; self.block_size].into_boxed_slice());
-            block[within_start..within_start + (in_end - in_start)]
-                .copy_from_slice(&input[in_start..in_end]);
+            let block = self.blocks.entry(block_index).or_insert_with(|| OverlayBlock {
+                bytes: vec![0u8; self.block_size].into_boxed_slice(),
+                valid: vec![false; self.block_size].into_boxed_slice(),
+            });
+            let within_end = within_start + (in_end - in_start);
+            block.bytes[within_start..within_end].copy_from_slice(&input[in_start..in_end]);
+            block.valid[within_start..within_end].fill(true);
         }
         self.logical_size = self.logical_size.max(end);
         Ok(())
@@ -130,7 +136,13 @@ impl CowOverlay {
             let within = (absolute % self.block_size as u64) as usize;
             let count = (self.block_size - within).min(output.len() - cursor);
             if let Some(block) = self.blocks.get(&block_index) {
-                output[cursor..cursor + count].copy_from_slice(&block[within..within + count]);
+                for index in 0..count {
+                    if block.valid[within + index] {
+                        output[cursor + index] = block.bytes[within + index];
+                    } else {
+                        base.read(absolute + index as u64, &mut output[cursor + index..cursor + index + 1])?;
+                    }
+                }
             } else {
                 base.read(absolute, &mut output[cursor..cursor + count])?;
             }
